@@ -3134,3 +3134,54 @@ h3 {
     }
 
 }
+
+/* =========================================================
+   ADMIN LOGIN NAVIGATION LINK
+========================================================= */
+
+.site-nav .admin-login-link,
+.nav-links .admin-login-link {
+    margin-left: 10px;
+    padding-left: 18px;
+    border-left: 1px solid currentColor;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.site-nav .admin-login-link:hover,
+.nav-links .admin-login-link:hover {
+    opacity: .55;
+}
+
+/* The legacy listings and join pages use .navbar / .nav-links. */
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.navbar .nav-links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
+    margin-left: auto;
+}
+
+@media (max-width: 800px) {
+    .site-nav .admin-login-link {
+        margin-left: 4px;
+        padding-left: 8px;
+        font-size: 7px;
+    }
+
+    .navbar {
+        flex-wrap: wrap;
+    }
+
+    .navbar .nav-links {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}

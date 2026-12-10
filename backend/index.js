@@ -4,10 +4,13 @@ import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
+import authRoutes from "./routes/auth.js";
+import contactRoutes from "./routes/contacts.js";
+
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5002;
+const PORT = process.env.PORT || 5001;
 
 // =========================================
 // MIDDLEWARE
@@ -39,17 +42,24 @@ app.get("/api/health", (req, res) => {
 });
 
 // =========================================
+// API ROUTES
+// =========================================
+
+app.use("/api/auth", authRoutes);
+app.use("/api/contacts", contactRoutes);
+
+// =========================================
 // DATABASE CONNECTION
 // =========================================
 
 const startServer = async () => {
     try {
         if (!process.env.MONGO_URI) {
-            throw new Error("MONGO_URI is missing from the .env file.");
+            throw new Error("MONGO_URI is missing from .env.");
         }
 
         if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is missing from the .env file.");
+            throw new Error("JWT_SECRET is missing from .env.");
         }
 
         await mongoose.connect(process.env.MONGO_URI);

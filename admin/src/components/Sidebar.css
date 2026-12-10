@@ -1,0 +1,162 @@
+
+.sidebar {
+  width: 250px;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 30px 19px 20px;
+  background: var(--color-sidebar);
+  color: #ffffff;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 9px 42px;
+}
+
+.brand-mark {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #a58a66;
+  color: #c5aa85;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.brand-subtitle {
+  color: #999999;
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.sidebar-section {
+  margin-bottom: 34px;
+}
+
+.sidebar-label {
+  margin: 0 0 12px;
+  padding: 0 11px;
+  color: #777777;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nav-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 12px;
+
+  border-radius: var(--radius-small);
+  color: var(--color-sidebar-text);
+  text-decoration: none;
+  font-size: 13px;
+
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #ffffff;
+  background: #303030;
+}
+
+.nav-link.active {
+  color: #e2c9a6;
+  background: #34312d;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+}
+
+.sidebar-company {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 17px 10px;
+  border-top: 1px solid #393939;
+
+  color: #aaaaaa;
+  font-family: var(--font-display);
+  font-size: 11px;
+}
+
+.logout-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 11px;
+
+  border: 0;
+  background: transparent;
+  color: #999999;
+  text-align: left;
+  font-size: 12px;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    width: 65px;
+    padding: 20px 8px;
+  }
+
+  .sidebar-brand {
+    justify-content: center;
+    padding: 0 0 35px;
+  }
+
+  .brand-copy,
+  .sidebar-label,
+  .nav-link span,
+  .sidebar-company span,
+  .logout-button span {
+    display: none;
+  }
+
+  .nav-link {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sidebar-company {
+    justify-content: center;
+    padding: 15px 0;
+  }
+
+  .logout-button {
+    justify-content: center;
+    padding: 13px 0;
+  }
+}

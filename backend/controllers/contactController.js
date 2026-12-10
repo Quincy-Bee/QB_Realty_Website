@@ -4,11 +4,23 @@ import Contact from "../models/Contact.js";
 import User from "../models/User.js";
 
 // =========================================
+// CONSTANTS
+// =========================================
+
+const AUDIENCES = [
+    "Rental Leads",
+    "Instagram",
+    "Agent Database",
+    "Landlords",
+    "Expired"
+];
+
+// =========================================
 // PERMISSIONS
 // =========================================
 
 const isPrivileged = (user) => {
-    return ["admin", "broker"].includes(user.role);
+    return ["admin", "broker"].includes(user?.role);
 };
 
 const getContactScope = (user) => {
@@ -59,6 +71,35 @@ const buildDisplayName = (contact) => {
 
 const validateContactId = (id) => {
     return mongoose.isValidObjectId(id);
+};
+
+const validateAudiences = (audiences) => {
+    if (!Array.isArray(audiences)) {
+        return {
+            valid: false,
+            message: "Audiences must be provided as an array."
+        };
+    }
+
+    const cleanedAudiences = audiences.map((audience) =>
+        typeof audience === "string" ? audience.trim() : ""
+    );
+
+    const invalidAudiences = cleanedAudiences.filter(
+        (audience) => !AUDIENCES.includes(audience)
+    );
+
+    if (invalidAudiences.length > 0) {
+        return {
+            valid: false,
+            message: "One or more selected audiences are invalid."
+        };
+    }
+
+    return {
+        valid: true,
+        audiences: [...new Set(cleanedAudiences)]
+    };
 };
 
 const validateRelationships = async (
@@ -180,13 +221,28 @@ export const createContact = async (req, res) => {
             address,
             relationships,
             communicationPreferences,
-            assignedTo
+            assignedTo,
+            audiences
         } = req.body;
 
         if (!["person", "organization"].includes(entityType)) {
             return res.status(400).json({
                 message: "Invalid contact type."
             });
+        }
+
+        let finalAudiences = [];
+
+        if (audiences !== undefined) {
+            const audienceValidation = validateAudiences(audiences);
+
+            if (!audienceValidation.valid) {
+                return res.status(400).json({
+                    message: audienceValidation.message
+                });
+            }
+
+            finalAudiences = audienceValidation.audiences;
         }
 
         const displayName = buildDisplayName({
@@ -251,6 +307,7 @@ export const createContact = async (req, res) => {
                 sanitizeCommunicationPreferences(
                     communicationPreferences
                 ),
+            audiences: finalAudiences,
             assignedTo: finalAssignee,
             createdBy: req.user._id
         });
@@ -284,6 +341,7 @@ export const getContacts = async (req, res) => {
             role,
             relationshipStatus,
             source,
+            audience,
             assignedTo,
             isArchived = "false",
             page = 1,
@@ -314,6 +372,16 @@ export const getContacts = async (req, res) => {
 
         if (source) {
             filters.push({ source });
+        }
+
+        if (audience) {
+            if (!AUDIENCES.includes(audience)) {
+                return res.status(400).json({
+                    message: "Invalid audience filter."
+                });
+            }
+
+            filters.push({ audiences: audience });
         }
 
         if (assignedTo) {
@@ -481,6 +549,22 @@ export const updateContact = async (req, res) => {
                 contact[field] = req.body[field];
             }
         });
+
+        // Audience labels are independent of roles, relationship status,
+        // original source, and communication preferences.
+        if (req.body.audiences !== undefined) {
+            const audienceValidation = validateAudiences(
+                req.body.audiences
+            );
+
+            if (!audienceValidation.valid) {
+                return res.status(400).json({
+                    message: audienceValidation.message
+                });
+            }
+
+            contact.audiences = audienceValidation.audiences;
+        }
 
         if (req.body.address !== undefined) {
             contact.address = sanitizeAddress(req.body.address);

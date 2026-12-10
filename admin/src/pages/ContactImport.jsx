@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 import {
   Upload,
@@ -27,67 +28,82 @@ const FIELDS = [
   {
     key: "firstName",
     label: "First Name",
-    aliases: [
-      "firstname", "first", "fname", "givenname",
-      "contactfirstname", "clientfirstname"
-    ]
+    aliases: ["firstname", "first", "fname", "givenname", "contactfirstname"]
   },
   {
     key: "lastName",
     label: "Last Name",
-    aliases: [
-      "lastname", "last", "lname", "surname",
-      "familyname", "contactlastname", "clientlastname"
-    ]
+    aliases: ["lastname", "last", "lname", "surname", "familyname"]
   },
   {
     key: "displayName",
     label: "Full Name",
-    aliases: [
-      "name", "fullname", "contactname",
-      "clientname", "displayname"
-    ]
+    aliases: ["name", "fullname", "contactname", "clientname", "displayname"]
   },
   {
     key: "email",
     label: "Email",
-    aliases: [
-      "email", "emailaddress", "e-mail",
-      "primaryemail", "contactemail", "clientemail"
-    ]
+    aliases: ["email", "emailaddress", "primaryemail", "contactemail"]
   },
   {
     key: "phone",
     label: "Phone",
-    aliases: [
-      "phone", "phonenumber", "telephone",
-      "mobile", "mobilephone", "cell",
-      "cellphone", "primaryphone", "contactphone"
-    ]
+    aliases: ["phone", "phonenumber", "telephone", "mobile", "cell", "cellphone"]
   },
   {
     key: "alternatePhone",
     label: "Alternate Phone",
-    aliases: [
-      "alternatephone", "otherphone", "secondaryphone",
-      "homephone", "workphone"
-    ]
+    aliases: ["alternatephone", "otherphone", "secondaryphone", "homephone", "workphone"]
+  },
+  {
+    key: "instagram",
+    label: "Instagram",
+    aliases: ["instagram", "instagramhandle", "instagramusername", "instagramurl", "ig"]
+  },
+  {
+    key: "website",
+    label: "Website",
+    aliases: ["website", "web", "url", "websiteurl"]
   },
   {
     key: "organizationName",
     label: "Company / Organization",
-    aliases: [
-      "company", "companyname", "organization",
-      "organizationname", "business", "businessname"
-    ]
+    aliases: ["company", "companyname", "organization", "organizationname", "business"]
+  },
+  {
+    key: "roles",
+    label: "Roles",
+    aliases: ["roles", "role", "contacttype", "type"]
+  },
+  {
+    key: "relationshipStatus",
+    label: "Relationship Status",
+    aliases: ["status", "relationshipstatus", "clientstatus", "contactstatus"]
+  },
+  {
+    key: "audiences",
+    label: "Additional Audiences",
+    aliases: ["audiences", "audience", "segments", "lists"]
+  },
+  {
+    key: "source",
+    label: "Original Source",
+    aliases: ["source", "leadsource", "originalsource", "importsource"]
+  },
+  {
+    key: "sourceDetails",
+    label: "Source Details",
+    aliases: ["sourcedetails", "sourceinformation"]
   },
   {
     key: "address",
     label: "Street Address",
-    aliases: [
-      "address", "streetaddress", "mailingaddress",
-      "propertyaddress"
-    ]
+    aliases: ["address", "streetaddress", "mailingaddress", "propertyaddress"]
+  },
+  {
+    key: "apartment",
+    label: "Apartment / Unit",
+    aliases: ["apartment", "unit", "apt", "suite"]
   },
   {
     key: "city",
@@ -100,34 +116,40 @@ const FIELDS = [
     aliases: ["state", "province"]
   },
   {
-    key: "zip",
+    key: "zipCode",
     label: "ZIP / Postal Code",
-    aliases: ["zip", "zipcode", "postalcode"]
+    aliases: ["zip", "zipcode", "postalcode", "postcode"]
   },
   {
-    key: "role",
-    label: "Contact Role",
-    aliases: ["role", "contacttype", "type"]
+    key: "country",
+    label: "Country",
+    aliases: ["country"]
   },
   {
-    key: "relationshipStatus",
-    label: "Relationship Status",
-    aliases: [
-      "relationshipstatus", "clientstatus", "contactstatus"
-    ]
+    key: "birthday",
+    label: "Birthday",
+    aliases: ["birthday", "birthdate", "dateofbirth", "dob"]
   },
   {
-    key: "sourceDetails",
-    label: "Original Source / Notes",
-    aliases: [
-      "source", "leadsource", "originalsource",
-      "notes", "comments"
-    ]
+    key: "notes",
+    label: "Notes",
+    aliases: ["notes", "comments", "description"]
+  },
+  {
+    key: "emailMarketingConsent",
+    label: "Email Marketing Consent",
+    aliases: ["emailmarketingconsent", "emailmarketing", "emailconsent", "emailpermission"]
+  },
+  {
+    key: "smsMarketingConsent",
+    label: "SMS Marketing Consent",
+    aliases: ["smsmarketingconsent", "smsmarketing", "smsconsent", "smspermission"]
   }
 ];
 
 const normalizeHeader = (value) =>
   String(value || "")
+    .replace(/^\uFEFF/, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
@@ -174,11 +196,23 @@ function parseCSV(text) {
     rows.push(row);
   }
 
-  if (rows.length < 2) {
-    throw new Error("The CSV must contain a header row and at least one contact.");
+  if (insideQuotes) {
+    throw new Error("The CSV contains an unfinished quoted field.");
   }
 
-  const headers = rows[0].map((header) => header.trim());
+  if (rows.length < 2) {
+    throw new Error(
+      "The CSV must contain a header row and at least one contact."
+    );
+  }
+
+  const headers = rows[0].map((header, index) => {
+    const cleaned = String(header || "").trim().replace(/^\uFEFF/, "");
+
+    if (!cleaned) return `Column ${index + 1}`;
+
+    return cleaned;
+  });
 
   const records = rows.slice(1).map((cells) => {
     const record = {};
@@ -247,6 +281,7 @@ function ContactImport() {
     mapping.displayName ||
     mapping.email ||
     mapping.phone ||
+    mapping.alternatePhone ||
     mapping.organizationName
   );
 
@@ -261,7 +296,9 @@ function ContactImport() {
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith(".csv")) {
-      setError("Please upload a CSV file. Excel files must be saved as CSV first.");
+      setError(
+        "Please upload a CSV file. Excel files must be saved as CSV first."
+      );
       event.target.value = "";
       return;
     }
@@ -271,7 +308,9 @@ function ContactImport() {
       const parsed = parseCSV(text);
 
       if (parsed.records.length > 2000) {
-        throw new Error("Please split this file into batches of 2,000 rows or fewer.");
+        throw new Error(
+          "Please split this file into batches of 2,000 rows or fewer."
+        );
       }
 
       setFileName(file.name);
@@ -284,6 +323,7 @@ function ContactImport() {
       setHeaders([]);
       setRows([]);
       setMapping({});
+      event.target.value = "";
     }
   };
 
@@ -313,6 +353,10 @@ function ContactImport() {
       }
 
       const token = sessionStorage.getItem("qb_admin_token");
+
+      if (!token) {
+        throw new Error("Your session has expired. Please log in again.");
+      }
 
       const response = await fetch(
         `${API_URL}/api/contacts/import/preview`,
@@ -349,7 +393,7 @@ function ContactImport() {
     if (!preview) return;
 
     const confirmed = window.confirm(
-      `Import contacts into "${audience}"? Only new contacts and existing contacts missing this audience will be changed.`
+      `Import contacts into "${audience}"? New contacts will be created and existing matching contacts will only receive missing audience memberships. Existing contact details and permissions will not be overwritten.`
     );
 
     if (!confirmed) return;
@@ -359,6 +403,10 @@ function ContactImport() {
 
     try {
       const token = sessionStorage.getItem("qb_admin_token");
+
+      if (!token) {
+        throw new Error("Your session has expired. Please log in again.");
+      }
 
       const response = await fetch(
         `${API_URL}/api/contacts/import`,
@@ -441,7 +489,8 @@ function ContactImport() {
         <section className="import-panel">
           <h2>Choose an audience</h2>
           <p className="import-muted">
-            Every upload must be assigned to one of the five standard audiences.
+            Every upload must have a primary destination audience. Additional
+            valid audiences can also be mapped from your CSV.
           </p>
 
           <div className="import-audience-grid">
@@ -499,7 +548,8 @@ function ContactImport() {
             <div>
               <h2>Match your CSV columns</h2>
               <p className="import-muted">
-                We detected {headers.length} columns. Check the suggested matches.
+                We detected {headers.length} columns. Check the suggested
+                matches before continuing.
               </p>
             </div>
             <span className="import-count">{mappedCount} mapped</span>
@@ -534,6 +584,7 @@ function ContactImport() {
             >
               <ArrowLeft size={16} /> Back
             </button>
+
             <button
               type="button"
               className="import-primary"
@@ -550,15 +601,20 @@ function ContactImport() {
       {step === 3 && preview && (
         <section className="import-panel">
           <h2>Review your import</h2>
+
           <p className="import-muted">
-            Destination: <strong>{audience}</strong>. No contacts have been changed yet.
+            Primary destination: <strong>{audience}</strong>. No contacts have
+            been changed yet.
           </p>
 
           <div className="import-stats">
             <Stat label="CSV rows" value={preview.counts.total} />
             <Stat label="New contacts" value={preview.counts.new} />
             <Stat label="Existing contacts" value={preview.counts.existing} />
-            <Stat label="Already in audience" value={preview.counts.alreadyInAudience} />
+            <Stat
+              label="Already in audience"
+              value={preview.counts.alreadyInAudience}
+            />
             <Stat label="Duplicate rows" value={preview.counts.duplicateRows} />
             <Stat label="Conflicts" value={preview.counts.conflicts} />
             <Stat label="Skipped" value={preview.counts.skipped} />
@@ -566,9 +622,9 @@ function ContactImport() {
 
           <div className="import-review-note">
             <AlertTriangle size={18} />
-            Duplicate rows and conflicting email/phone matches will be skipped.
-            Existing contact details, roles, relationship statuses, and marketing
-            permissions will not be overwritten.
+            Duplicate rows and conflicting email/phone matches will not be
+            imported. Existing contact details, roles, relationship status,
+            source, notes, and marketing permissions will not be overwritten.
           </div>
 
           <div className="import-preview-table-wrap">
@@ -578,15 +634,22 @@ function ContactImport() {
                   <th>Name</th>
                   <th>Email</th>
                   <th>Phone</th>
+                  <th>Roles</th>
                   <th>Import result</th>
                 </tr>
               </thead>
+
               <tbody>
                 {preview.preview.map((item, index) => (
                   <tr key={`${item.email}-${item.phone}-${index}`}>
                     <td>{item.displayName || "—"}</td>
                     <td>{item.email || "—"}</td>
                     <td>{item.phone || "—"}</td>
+                    <td>
+                      {item.roles?.length
+                        ? item.roles.join(", ").replaceAll("_", " ")
+                        : "—"}
+                    </td>
                     <td>
                       <span className={`import-result result-${item.result}`}>
                         {item.result.replaceAll("_", " ")}
@@ -610,16 +673,23 @@ function ContactImport() {
             >
               <ArrowLeft size={16} /> Back to mapping
             </button>
+
             <button
               type="button"
               className="import-primary"
-              disabled={loading}
+              disabled={loading || preview.counts.conflicts > 0}
               onClick={confirmImport}
             >
               {loading ? "Importing..." : "Confirm Import"}
               {!loading && <CheckCircle2 size={17} />}
             </button>
           </div>
+
+          {preview.counts.conflicts > 0 && (
+            <p className="import-muted">
+              Resolve the email/phone conflicts before confirming this import.
+            </p>
+          )}
         </section>
       )}
 
@@ -627,14 +697,19 @@ function ContactImport() {
         <section className="import-panel import-complete">
           <CheckCircle2 size={42} />
           <h2>Import complete</h2>
+
           <p>
             Your contacts were processed for the {importResult.audience} audience.
           </p>
 
           <div className="import-stats">
             <Stat label="Created" value={importResult.created} />
-            <Stat label="Updated with audience" value={importResult.updated} />
+            <Stat
+              label="Updated with audiences"
+              value={importResult.updated}
+            />
             <Stat label="Skipped" value={importResult.skipped} />
+            <Stat label="Failed" value={importResult.failed} />
           </div>
 
           <button

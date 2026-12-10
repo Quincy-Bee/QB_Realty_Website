@@ -1,12 +1,39 @@
-
 import mongoose from "mongoose";
+
+const interactionSchema = new mongoose.Schema(
+  {
+    note: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 10000
+    },
+    type: {
+      type: String,
+      enum: [
+        "call",
+        "email",
+        "text",
+        "meeting",
+        "showing",
+        "follow_up",
+        "other"
+      ],
+      default: "other"
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true
+    }
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false }
+  }
+);
 
 const contactSchema = new mongoose.Schema(
   {
-    // =========================================
-    // CONTACT IDENTITY
-    // =========================================
-
     entityType: {
       type: String,
       enum: ["person", "organization"],
@@ -14,23 +41,9 @@ const contactSchema = new mongoose.Schema(
       required: true
     },
 
-    firstName: {
-      type: String,
-      trim: true,
-      default: ""
-    },
-
-    lastName: {
-      type: String,
-      trim: true,
-      default: ""
-    },
-
-    organizationName: {
-      type: String,
-      trim: true,
-      default: ""
-    },
+    firstName: { type: String, trim: true, default: "" },
+    lastName: { type: String, trim: true, default: "" },
+    organizationName: { type: String, trim: true, default: "" },
 
     displayName: {
       type: String,
@@ -45,21 +58,13 @@ const contactSchema = new mongoose.Schema(
       default: ""
     },
 
-    phone: {
-      type: String,
-      trim: true,
-      default: ""
-    },
+    phone: { type: String, trim: true, default: "" },
+    alternatePhone: { type: String, trim: true, default: "" },
 
-    alternatePhone: {
-      type: String,
-      trim: true,
-      default: ""
-    },
+    instagram: { type: String, trim: true, default: "" },
+    website: { type: String, trim: true, default: "" },
 
-    // =========================================
-    // CONTACT ROLES
-    // =========================================
+    birthday: { type: Date, default: null },
 
     roles: [
       {
@@ -71,7 +76,6 @@ const contactSchema = new mongoose.Schema(
           "landlord",
           "agent",
           "broker",
-          "vendor",
           "property_manager",
           "other"
         ]
@@ -92,10 +96,6 @@ const contactSchema = new mongoose.Schema(
       default: "lead"
     },
 
-    // =========================================
-    // LEAD SOURCE
-    // =========================================
-
     source: {
       type: String,
       trim: true,
@@ -108,51 +108,30 @@ const contactSchema = new mongoose.Schema(
       default: ""
     },
 
-    // =========================================
-    // ADDRESS
-    // =========================================
+    notes: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    // Append-only CRM interaction history.
+    interactionHistory: {
+      type: [interactionSchema],
+      default: []
+    },
 
     address: {
-      street: {
-        type: String,
-        default: "",
-        trim: true
-      },
-
-      apartment: {
-        type: String,
-        default: "",
-        trim: true
-      },
-
-      city: {
-        type: String,
-        default: "",
-        trim: true
-      },
-
-      state: {
-        type: String,
-        default: "",
-        trim: true
-      },
-
-      zipCode: {
-        type: String,
-        default: "",
-        trim: true
-      },
-
+      street: { type: String, default: "", trim: true },
+      apartment: { type: String, default: "", trim: true },
+      city: { type: String, default: "", trim: true },
+      state: { type: String, default: "", trim: true },
+      zipCode: { type: String, default: "", trim: true },
       country: {
         type: String,
         default: "United States",
         trim: true
       }
     },
-
-    // =========================================
-    // CONTACT RELATIONSHIPS
-    // =========================================
 
     relationships: [
       {
@@ -176,17 +155,9 @@ const contactSchema = new mongoose.Schema(
           default: "other"
         },
 
-        notes: {
-          type: String,
-          trim: true,
-          default: ""
-        }
+        notes: { type: String, trim: true, default: "" }
       }
     ],
-
-    // =========================================
-    // MARKETING PERMISSIONS
-    // =========================================
 
     communicationPreferences: {
       emailMarketing: {
@@ -195,17 +166,8 @@ const contactSchema = new mongoose.Schema(
           enum: ["unknown", "opted_in", "opted_out"],
           default: "unknown"
         },
-
-        consentDate: {
-          type: Date,
-          default: null
-        },
-
-        consentSource: {
-          type: String,
-          default: "",
-          trim: true
-        }
+        consentDate: { type: Date, default: null },
+        consentSource: { type: String, default: "", trim: true }
       },
 
       smsMarketing: {
@@ -214,23 +176,10 @@ const contactSchema = new mongoose.Schema(
           enum: ["unknown", "opted_in", "opted_out"],
           default: "unknown"
         },
-
-        consentDate: {
-          type: Date,
-          default: null
-        },
-
-        consentSource: {
-          type: String,
-          default: "",
-          trim: true
-        }
+        consentDate: { type: Date, default: null },
+        consentSource: { type: String, default: "", trim: true }
       }
     },
-
-    // =========================================
-    // CRM OWNERSHIP
-    // =========================================
 
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
@@ -243,10 +192,6 @@ const contactSchema = new mongoose.Schema(
       ref: "User",
       required: true
     },
-
-    // =========================================
-    // CRM AUDIENCES
-    // =========================================
 
     audiences: {
       type: [
@@ -265,28 +210,13 @@ const contactSchema = new mongoose.Schema(
       index: true
     },
 
-    // =========================================
-    // ARCHIVING
-    // =========================================
-
-    isArchived: {
-      type: Boolean,
-      default: false
-    },
-
-    archivedAt: {
-      type: Date,
-      default: null
-    }
+    isArchived: { type: Boolean, default: false },
+    archivedAt: { type: Date, default: null }
   },
   {
     timestamps: true
   }
 );
-
-// =========================================
-// INDEXES
-// =========================================
 
 contactSchema.index({ displayName: 1 });
 contactSchema.index({ email: 1 });
@@ -295,6 +225,8 @@ contactSchema.index({ assignedTo: 1 });
 contactSchema.index({ relationshipStatus: 1 });
 contactSchema.index({ isArchived: 1 });
 contactSchema.index({ source: 1 });
+contactSchema.index({ instagram: 1 });
+contactSchema.index({ birthday: 1 });
 
 const Contact = mongoose.model("Contact", contactSchema);
 

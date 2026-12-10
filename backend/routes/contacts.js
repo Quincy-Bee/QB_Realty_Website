@@ -2,19 +2,20 @@ import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 import {
-    createContact,
-    getContacts,
-    getContactById,
-    updateContact,
-    archiveContact,
-    restoreContact,
-    deleteContact,
-    assignContact
+  createContact,
+  getContacts,
+  getContactById,
+  updateContact,
+  addContactInteraction,
+  archiveContact,
+  restoreContact,
+  deleteContact,
+  assignContact
 } from "../controllers/contactController.js";
 
 import {
-    previewContactImport,
-    bulkImportContacts
+  previewContactImport,
+  bulkImportContacts
 } from "../controllers/contactImportController.js";
 
 const router = express.Router();
@@ -30,6 +31,7 @@ router.post("/", createContact);
 router.get("/", getContacts);
 
 // Individual contacts
+router.post("/:id/interactions", addContactInteraction);
 router.get("/:id", getContactById);
 router.put("/:id", updateContact);
 router.patch("/:id/archive", archiveContact);

@@ -1,195 +1,376 @@
+
 import Contact from "../models/Contact.js";
 
 const AUDIENCES = [
-    "Rental Leads",
-    "Agent Database",
-    "Landlords",
-    "Expired"
+  "Rental Leads",
+  "Instagram",
+  "Agent Database",
+  "Landlords",
+  "Expired"
 ];
 
-const clean = (value) => String(value ?? "").trim();
+const normalize = (value) => String(value ?? "").trim();
 
-const normalizeEmail = (value) => clean(value).toLowerCase();
+const normalizeEmail = (value) => normalize(value).toLowerCase();
 
-const normalizePhone = (value) => clean(value).replace(/\D/g, "");
+const normalizePhone = (value) => normalize(value).replace(/\D/g, "");
 
-const splitName = (name = "") => {
-    const parts = clean(name).split(/\s+/).filter(Boolean);
-    if (!parts.length) return { firstName: "", lastName: "" };
-    if (parts.length === 1) return { firstName: parts[0], lastName: "" };
-    return {
-        firstName: parts.slice(0, -1).join(" "),
-        lastName: parts.at(-1)
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const getValue = (row, names) => {
+  const entry = Object.entries(row).find(([key]) =>
+    names.includes(key.toLowerCase().replace(/[^a-z0-9]/g, ""))
+  );
+
+  return entry ? normalize(entry[1]) : "";
+};
+
+const splitName = (name) => {
+  const parts = normalize(name).split(/\s+/).filter(Boolean);
+
+  return {
+    firstName: parts.shift() || "",
+    lastName: parts.join(" ")
+  };
+};
+
+const getRoles = (audience, row) => {
+  if (audience === "Agent Database") return ["agent"];
+
+  if (audience === "Landlords") return ["landlord"];
+
+  const intent = getValue(row, [
+    "buysellrent",
+    "clienttype",
+    "role",
+    "type"
+  ]).toLowerCase();
+
+  if (intent.includes("buy")) return ["buyer"];
+  if (intent.includes("sell")) return ["seller"];
+  if (intent.includes("rent")) return ["tenant"];
+
+  return [];
+};
+
+const getRelationshipStatus = (row) => {
+  const value = getValue(row, [
+    "relationshipstatus",
+    "clientstatus",
+    "status"
+  ]).toLowerCase().replace(/[\s-]+/g, "_");
+
+  const allowed = [
+    "lead",
+    "active_client",
+    "past_client",
+    "professional_contact",
+    "vendor",
+    "inactive",
+    "other"
+  ];
+
+  return allowed.includes(value) ? value : "lead";
+};
+
+const prepareRow = (row, audience) => {
+  const name = getValue(row, [
+    "name",
+    "fullname",
+    "ownername",
+    "contactname",
+    "agentname",
+    "displayname"
+  ]);
+
+  const email = normalizeEmail(getValue(row, [
+    "email",
+    "emailaddress"
+  ]));
+
+  const phone = getValue(row, [
+    "phone",
+    "phonenumber",
+    "mobile",
+    "telephone"
+  ]);
+
+  const { firstName, lastName } = splitName(name);
+
+  return {
+    name,
+    firstName,
+    lastName,
+    email,
+    phone,
+    normalizedEmail: normalizeEmail(email),
+    normalizedPhone: normalizePhone(phone),
+    displayName: name || email || phone,
+    roles: getRoles(audience, row),
+    relationshipStatus: getRelationshipStatus(row),
+    source: audience,
+    sourceDetails: JSON.stringify({
+      importAudience: audience,
+      originalRow: row
+    }),
+    originalRow: row
+  };
+};
+
+const findExistingContact = async (contact) => {
+  const conditions = [];
+
+  if (contact.normalizedEmail) {
+    conditions.push({
+      email: {
+        $regex: `^${escapeRegex(contact.normalizedEmail)}$`,
+        $options: "i"
+      }
+    });
+  }
+
+  if (contact.normalizedPhone) {
+    conditions.push(
+      { phone: contact.phone },
+      { alternatePhone: contact.phone }
+    );
+  }
+
+  if (!conditions.length) return null;
+
+  return Contact.findOne({ $or: conditions });
+};
+
+const validateRequest = (req, res) => {
+  if (!["admin", "broker"].includes(req.user?.role)) {
+    res.status(403).json({
+      message: "Broker or administrator access required."
+    });
+    return false;
+  }
+
+  const { audience, rows } = req.body;
+
+  if (!AUDIENCES.includes(audience)) {
+    res.status(400).json({ message: "Invalid audience." });
+    return false;
+  }
+
+  if (!Array.isArray(rows) || !rows.length || rows.length > 2000) {
+    res.status(400).json({
+      message: "Upload between 1 and 2,000 rows."
+    });
+    return false;
+  }
+
+  return true;
+};
+
+// =========================================
+// PREVIEW IMPORT
+// No database writes
+// =========================================
+
+export const previewContactImport = async (req, res) => {
+  try {
+    if (!validateRequest(req, res)) return;
+
+    const { audience, rows } = req.body;
+
+    const seen = new Set();
+
+    const results = {
+      total: rows.length,
+      newContacts: 0,
+      existingContacts: 0,
+      alreadyInAudience: 0,
+      duplicateRows: 0,
+      skipped: 0,
+      preview: []
     };
-};
 
-const enumValues = (path) => {
-    const schemaPath = Contact.schema.path(path);
-    if (!schemaPath) return [];
-    if (Array.isArray(schemaPath.enumValues) && schemaPath.enumValues.length) {
-        return schemaPath.enumValues;
-    }
-    if (schemaPath.caster?.enumValues?.length) return schemaPath.caster.enumValues;
-    return [];
-};
+    for (let index = 0; index < rows.length; index += 1) {
+      const contact = prepareRow(rows[index] || {}, audience);
 
-const chooseEnum = (path, preferred, fallback = "") => {
-    const values = enumValues(path);
-    if (!values.length) return preferred;
-    return values.includes(preferred) ? preferred : (values.includes(fallback) ? fallback : values[0]);
-};
+      if (!contact.name && !contact.email && !contact.phone) {
+        results.skipped += 1;
+        continue;
+      }
 
-const buildContact = (row, user) => {
-    const name = clean(row.name || row.displayName || row.organizationName);
-    const { firstName, lastName } = splitName(name);
-    const entityType = clean(row.entityType) === "organization" ? "organization" : "person";
-    const rolesAllowed = enumValues("roles");
-    let roles = Array.isArray(row.roles) ? row.roles : [row.role].filter(Boolean);
-    roles = roles.map((role) => {
-        const value = clean(role).toLowerCase();
-        if (value === "renter" && rolesAllowed.includes("tenant")) return "tenant";
-        return value;
-    }).filter(Boolean);
-    if (rolesAllowed.length) roles = roles.filter((role) => rolesAllowed.includes(role));
-    const status = chooseEnum("relationshipStatus", clean(row.relationshipStatus) || "lead", "lead");
-    const source = chooseEnum("source", "import", "other");
+      const keys = [];
 
-    const sourceDetails = [
-        `Audience: ${clean(row.audience)}`,
-        `Imported from: ${clean(row.importSource)}`,
-        clean(row.sourceDetails),
-        clean(row.notes)
-    ].filter(Boolean).join("\n");
+      if (contact.normalizedEmail) {
+        keys.push(`email:${contact.normalizedEmail}`);
+      }
 
-    const contact = {
-        entityType,
-        firstName: entityType === "person" ? clean(row.firstName) || firstName : "",
-        lastName: entityType === "person" ? clean(row.lastName) || lastName : "",
-        organizationName: entityType === "organization" ? name : "",
-        displayName: name,
-        email: normalizeEmail(row.email),
-        phone: clean(row.phone),
-        alternatePhone: clean(row.alternatePhone),
-        roles,
-        relationshipStatus: status,
-        source,
-        sourceDetails,
-        audience: clean(row.audience),
-        importSource: clean(row.importSource),
-        importNotes: clean(row.notes),
-        address: {
-            street: clean(row.address?.street || row.address),
-            apartment: clean(row.address?.apartment),
-            city: clean(row.address?.city),
-            state: clean(row.address?.state),
-            zipCode: clean(row.address?.zipCode),
-            country: clean(row.address?.country) || "United States"
-        },
-        relationships: [],
-        communicationPreferences: {
-            emailMarketing: { status: "unknown", consentDate: null, consentSource: "" },
-            smsMarketing: { status: "unknown", consentDate: null, consentSource: "" }
-        },
-        assignedTo: user._id,
-        createdBy: user._id,
-        isArchived: false
-    };
+      if (contact.normalizedPhone) {
+        keys.push(`phone:${contact.normalizedPhone}`);
+      }
 
-    if (!contact.displayName && contact.email) contact.displayName = contact.email;
-    if (!contact.displayName && contact.phone) contact.displayName = contact.phone;
-    return contact;
-};
+      if (keys.some((key) => seen.has(key))) {
+        results.duplicateRows += 1;
+        continue;
+      }
 
-export const importContacts = async (req, res) => {
-    try {
-        const { records } = req.body || {};
-        if (!Array.isArray(records) || records.length === 0) {
-            return res.status(400).json({ message: "No contact records were provided." });
+      keys.forEach((key) => seen.add(key));
+
+      const existing = await findExistingContact(contact);
+
+      let action = "create";
+
+      if (existing) {
+        results.existingContacts += 1;
+
+        if ((existing.audiences || []).includes(audience)) {
+          results.alreadyInAudience += 1;
+          action = "skip";
+        } else {
+          action = "add_audience";
         }
-        if (records.length > 2000) {
-            return res.status(400).json({ message: "Import is limited to 2,000 records per batch." });
-        }
+      } else {
+        results.newContacts += 1;
+      }
 
-        // Keep audience metadata queryable even if the original schema did not define it.
-        const additions = {};
-        if (!Contact.schema.path("audience")) additions.audience = { type: String, enum: AUDIENCES, index: true };
-        if (!Contact.schema.path("importSource")) additions.importSource = { type: String, default: "" };
-        if (!Contact.schema.path("importNotes")) additions.importNotes = { type: String, default: "" };
-        if (Object.keys(additions).length) Contact.schema.add(additions);
-
-        const existing = await Contact.find({
-            $or: records.flatMap((row) => {
-                const clauses = [];
-                if (normalizeEmail(row.email)) clauses.push({ email: normalizeEmail(row.email) });
-                const phone = normalizePhone(row.phone);
-                if (phone) clauses.push({ phone: new RegExp(phone.slice(-10)) });
-                return clauses;
-            })
-        }).select("email phone displayName").lean();
-
-        const existingEmails = new Set(existing.map((c) => normalizeEmail(c.email)).filter(Boolean));
-        const existingPhones = new Set(existing.map((c) => normalizePhone(c.phone)).filter(Boolean));
-        const batchEmails = new Set();
-        const batchPhones = new Set();
-
-        const created = [];
-        const duplicates = [];
-        const rejected = [];
-
-        for (let index = 0; index < records.length; index += 1) {
-            const row = records[index] || {};
-            const audience = clean(row.audience);
-            if (!AUDIENCES.includes(audience)) {
-                rejected.push({ row: index + 1, reason: "Invalid audience." });
-                continue;
-            }
-
-            const email = normalizeEmail(row.email);
-            const phone = normalizePhone(row.phone);
-            const name = clean(row.name || row.displayName || row.organizationName);
-            if (!name && !email && !phone) {
-                rejected.push({ row: index + 1, reason: "Missing name, email, and phone." });
-                continue;
-            }
-
-            const duplicateByEmail = email && (existingEmails.has(email) || batchEmails.has(email));
-            const duplicateByPhone = phone && (existingPhones.has(phone) || batchPhones.has(phone));
-            if (duplicateByEmail || duplicateByPhone) {
-                duplicates.push({
-                    row: index + 1,
-                    name: name || email || phone,
-                    matchedBy: duplicateByEmail ? "email" : "phone"
-                });
-                continue;
-            }
-
-            const contactData = buildContact(row, req.user);
-            try {
-                const contact = await Contact.create(contactData);
-                created.push({ id: contact._id, name: contact.displayName, audience });
-                if (email) batchEmails.add(email);
-                if (phone) batchPhones.add(phone);
-            } catch (error) {
-                rejected.push({ row: index + 1, reason: error.message || "Contact validation failed." });
-            }
-        }
-
-        return res.status(200).json({
-            message: "Import processed.",
-            summary: {
-                received: records.length,
-                imported: created.length,
-                duplicates: duplicates.length,
-                rejected: rejected.length
-            },
-            created,
-            duplicates,
-            rejected
+      if (results.preview.length < 100) {
+        results.preview.push({
+          row: index + 2,
+          name: contact.displayName,
+          email: contact.email,
+          phone: contact.phone,
+          action
         });
-    } catch (error) {
-        console.error("Contact import error:", error);
-        return res.status(500).json({ message: "Unable to import contacts." });
+      }
     }
+
+    return res.status(200).json({
+      message: "Import preview generated.",
+      results
+    });
+  } catch (error) {
+    console.error("Contact import preview failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to generate import preview.",
+      error: error.message
+    });
+  }
 };
 
-export default importContacts;
+// =========================================
+// BULK IMPORT
+// =========================================
+
+export const bulkImportContacts = async (req, res) => {
+  try {
+    if (!validateRequest(req, res)) return;
+
+    const { audience, rows } = req.body;
+
+    const results = {
+      created: 0,
+      updated: 0,
+      skipped: 0,
+      errors: []
+    };
+
+    const seen = new Set();
+
+    for (let index = 0; index < rows.length; index += 1) {
+      try {
+        const contact = prepareRow(rows[index] || {}, audience);
+
+        if (!contact.name && !contact.email && !contact.phone) {
+          results.skipped += 1;
+          results.errors.push({
+            row: index + 2,
+            message: "No name, email, or phone number."
+          });
+          continue;
+        }
+
+        const keys = [];
+
+        if (contact.normalizedEmail) {
+          keys.push(`email:${contact.normalizedEmail}`);
+        }
+
+        if (contact.normalizedPhone) {
+          keys.push(`phone:${contact.normalizedPhone}`);
+        }
+
+        if (keys.some((key) => seen.has(key))) {
+          results.skipped += 1;
+          continue;
+        }
+
+        keys.forEach((key) => seen.add(key));
+
+        const existing = await findExistingContact(contact);
+
+        if (existing) {
+          const audiences = existing.audiences || [];
+
+          if (!audiences.includes(audience)) {
+            existing.audiences = [...audiences, audience];
+            await existing.save();
+            results.updated += 1;
+          } else {
+            results.skipped += 1;
+          }
+
+          continue;
+        }
+
+        const userId = req.user?._id;
+
+        if (!userId) {
+          throw new Error("Authenticated user ID is missing.");
+        }
+
+        await Contact.create({
+          entityType: "person",
+          firstName: contact.firstName,
+          lastName: contact.lastName,
+          displayName: contact.displayName,
+          email: contact.email,
+          phone: contact.phone,
+          roles: contact.roles,
+          relationshipStatus: contact.relationshipStatus,
+          source: contact.source,
+          sourceDetails: contact.sourceDetails,
+          audiences: [audience],
+          communicationPreferences: {
+            emailMarketing: {
+              status: "unknown"
+            },
+            smsMarketing: {
+              status: "unknown"
+            }
+          },
+          assignedTo: userId,
+          createdBy: userId
+        });
+
+        results.created += 1;
+      } catch (error) {
+        results.errors.push({
+          row: index + 2,
+          message: error.message || "Unable to import row."
+        });
+      }
+    }
+
+    return res.status(200).json({
+      message: "Import completed.",
+      results
+    });
+  } catch (error) {
+    console.error("Bulk contact import failed:", error);
+
+    return res.status(500).json({
+      message: "Bulk import failed.",
+      error: error.message
+    });
+  }
+};

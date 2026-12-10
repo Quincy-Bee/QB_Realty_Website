@@ -4,51 +4,37 @@ import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 import {
-    createContact,
-    getContacts,
-    getContactById,
-    updateContact,
-    archiveContact,
-    restoreContact,
-    deleteContact,
-    assignContact
+  createContact,
+  getContacts,
+  getContactById,
+  updateContact,
+  archiveContact,
+  restoreContact,
+  assignContact,
+  deleteContact
 } from "../controllers/contactController.js";
+
+import {
+  previewContactImport,
+  bulkImportContacts
+} from "../controllers/contactImportController.js";
 
 const router = express.Router();
 
-// All contact routes require authentication.
 router.use(authMiddleware);
 
-// =========================================
-// CONTACT COLLECTION
-// =========================================
+// Import routes must appear before /:id.
+router.post("/import/preview", previewContactImport);
+router.post("/bulk-import", bulkImportContacts);
 
-// Create a contact
+// Existing contact routes.
 router.post("/", createContact);
-
-// Retrieve and search contacts
 router.get("/", getContacts);
-
-// =========================================
-// INDIVIDUAL CONTACT
-// =========================================
-
-// Retrieve one contact
 router.get("/:id", getContactById);
-
-// Update a contact
 router.put("/:id", updateContact);
-
-// Archive a contact
 router.patch("/:id/archive", archiveContact);
-
-// Restore an archived contact
 router.patch("/:id/restore", restoreContact);
-
-// Assign a contact to a QB Realty user
 router.patch("/:id/assign", assignContact);
-
-// Permanently delete a contact
 router.delete("/:id", deleteContact);
 
 export default router;

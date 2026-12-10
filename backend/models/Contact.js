@@ -61,20 +61,22 @@ const contactSchema = new mongoose.Schema(
     // CONTACT ROLES
     // =========================================
 
-    roles: [{
-      type: String,
-      enum: [
-        "buyer",
-        "seller",
-        "tenant",
-        "landlord",
-        "agent",
-        "broker",
-        "vendor",
-        "property_manager",
-        "other"
-      ]
-    }],
+    roles: [
+      {
+        type: String,
+        enum: [
+          "buyer",
+          "seller",
+          "tenant",
+          "landlord",
+          "agent",
+          "broker",
+          "vendor",
+          "property_manager",
+          "other"
+        ]
+      }
+    ],
 
     relationshipStatus: {
       type: String,
@@ -152,33 +154,35 @@ const contactSchema = new mongoose.Schema(
     // CONTACT RELATIONSHIPS
     // =========================================
 
-    relationships: [{
-      contact: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Contact",
-        required: true
-      },
+    relationships: [
+      {
+        contact: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Contact",
+          required: true
+        },
 
-      relationshipType: {
-        type: String,
-        enum: [
-          "employee",
-          "employer",
-          "property_manager",
-          "managed_by",
-          "business_partner",
-          "family_member",
-          "other"
-        ],
-        default: "other"
-      },
+        relationshipType: {
+          type: String,
+          enum: [
+            "employee",
+            "employer",
+            "property_manager",
+            "managed_by",
+            "business_partner",
+            "family_member",
+            "other"
+          ],
+          default: "other"
+        },
 
-      notes: {
-        type: String,
-        trim: true,
-        default: ""
+        notes: {
+          type: String,
+          trim: true,
+          default: ""
+        }
       }
-    }],
+    ],
 
     // =========================================
     // MARKETING PERMISSIONS
@@ -238,6 +242,27 @@ const contactSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true
+    },
+
+    // =========================================
+    // CRM AUDIENCES
+    // =========================================
+
+    audiences: {
+      type: [
+        {
+          type: String,
+          enum: [
+            "Rental Leads",
+            "Instagram",
+            "Agent Database",
+            "Landlords",
+            "Expired"
+          ]
+        }
+      ],
+      default: [],
+      index: true
     },
 
     // =========================================

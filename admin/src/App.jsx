@@ -7,6 +7,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Overview from "./pages/Overview";
 import CRM from "./pages/CRM";
+import CRMImport from "./pages/CRMImport";
 import Login from "./pages/Login";
 
 import "./App.css";
@@ -37,6 +38,7 @@ function DashboardLayout() {
               element={<PlaceholderPage title="Listings" />}
             />
             <Route path="/crm" element={<CRM />} />
+            <Route path="/crm/import" element={<CRMImport />} />
             <Route
               path="/prospecting"
               element={<PlaceholderPage title="Prospecting" />}

@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -12,16 +11,8 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-// =========================================
-// MIDDLEWARE
-// =========================================
-
 app.use(cors());
-app.use(express.json());
-
-// =========================================
-// HEALTH CHECK
-// =========================================
+app.use(express.json({ limit: "10mb" }));
 
 app.get("/", (req, res) => {
     res.json({
@@ -41,16 +32,8 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// =========================================
-// API ROUTES
-// =========================================
-
 app.use("/api/auth", authRoutes);
 app.use("/api/contacts", contactRoutes);
-
-// =========================================
-// DATABASE CONNECTION
-// =========================================
 
 const startServer = async () => {
     try {
@@ -70,7 +53,6 @@ const startServer = async () => {
         app.listen(PORT, () => {
             console.log(`QB Realty API running on port ${PORT}`);
         });
-
     } catch (error) {
         console.error("Server startup failed:", error.message);
         process.exit(1);

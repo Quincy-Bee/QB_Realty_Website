@@ -1,225 +1,605 @@
+
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, FileSpreadsheet, Upload, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+    ArrowLeft,
+    Upload,
+    FileSpreadsheet,
+    Users,
+    CheckCircle,
+    AlertCircle,
+    RefreshCw
+} from "lucide-react";
+
 import "./CRMImport.css";
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/$/, "");
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5001";
 
-const AUDIENCES = ["Rental Leads", "Agent Database", "Landlords", "Expired"];
+const AUDIENCES = [
+    "Rental Leads",
+    "Instagram",
+    "Agent Database",
+    "Landlords",
+    "Expired"
+];
+
+const FIELDS = [
+    { key: "firstName", label: "First Name" },
+    { key: "lastName", label: "Last Name" },
+    { key: "displayName", label: "Full Name" },
+    { key: "organizationName", label: "Organization / Company" },
+    { key: "email", label: "Email" },
+    { key: "phone", label: "Phone" },
+    { key: "alternatePhone", label: "Alternate Phone" },
+    { key: "role", label: "Contact Role" },
+    { key: "relationshipStatus", label: "Relationship Status" },
+    { key: "source", label: "Original Source" },
+    { key: "sourceDetails", label: "Source Details / Notes" },
+    { key: "address", label: "Street Address" },
+    { key: "apartment", label: "Apartment / Unit" },
+    { key: "city", label: "City" },
+    { key: "state", label: "State" },
+    { key: "zipCode", label: "ZIP Code" },
+    { key: "country", label: "Country" },
+    { key: "emailMarketing", label: "Email Marketing Consent" },
+    { key: "smsMarketing", label: "SMS Marketing Consent" }
+];
+
+const FIELD_ALIASES = {
+    firstName: ["firstname", "first", "fname", "givenname"],
+    lastName: ["lastname", "last", "lname", "surname", "familyname"],
+    displayName: ["name", "fullname", "contactname", "clientname", "displayname"],
+    organizationName: ["company", "companyname", "organization", "organizationname", "business"],
+    email: ["email", "emailaddress", "primaryemail", "contactemail"],
+    phone: ["phone", "phonenumber", "telephone", "mobile", "mobilephone", "cell", "cellphone"],
+    alternatePhone: ["alternatephone", "otherphone", "secondaryphone", "homephone", "workphone"],
+    role: ["role", "contacttype", "type"],
+    relationshipStatus: ["relationshipstatus", "clientstatus", "contactstatus"],
+    source: ["source", "leadsource", "originalsource", "importsource"],
+    sourceDetails: ["sourcedetails", "notes", "comments", "description"],
+    address: ["address", "streetaddress", "mailingaddress", "propertyaddress"],
+    apartment: ["apartment", "unit", "apt", "suite"],
+    city: ["city", "town"],
+    state: ["state", "province"],
+    zipCode: ["zip", "zipcode", "postalcode", "postcode"],
+    country: ["country"],
+    emailMarketing: ["emailmarketing", "emailconsent", "emailpermission"],
+    smsMarketing: ["smsmarketing", "smsconsent", "smspermission"]
+};
+
+function normalizeHeader(value) {
+    return String(value || "")
+        .replace(/^\uFEFF/, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+}
 
 function parseCSV(text) {
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
+    const rows = [];
+    let row = [];
+    let value = "";
+    let quoted = false;
 
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    const next = text[i + 1];
+    for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        const next = text[i + 1];
 
-    if (char === '"' && quoted && next === '"') {
-      cell += '"';
-      i += 1;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (char === "," && !quoted) {
-      row.push(cell);
-      cell = "";
-    } else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && next === "\n") i += 1;
-      row.push(cell);
-      if (row.some((value) => value.trim())) rows.push(row);
-      row = [];
-      cell = "";
-    } else {
-      cell += char;
+        if (char === '"' && quoted && next === '"') {
+            value += '"';
+            i += 1;
+        } else if (char === '"') {
+            quoted = !quoted;
+        } else if (char === "," && !quoted) {
+            row.push(value.trim());
+            value = "";
+        } else if ((char === "\n" || char === "\r") && !quoted) {
+            if (char === "\r" && next === "\n") i += 1;
+
+            row.push(value.trim());
+
+            if (row.some((cell) => cell !== "")) {
+                rows.push(row);
+            }
+
+            row = [];
+            value = "";
+        } else {
+            value += char;
+        }
     }
-  }
-  row.push(cell);
-  if (row.some((value) => value.trim())) rows.push(row);
 
-  if (!rows.length) return [];
-  const headers = rows[0].map((h) => h.trim().replace(/^\uFEFF/, ""));
-  return rows.slice(1).map((values) =>
-    Object.fromEntries(headers.map((header, index) => [header, (values[index] || "").trim()]))
-  );
+    row.push(value.trim());
+
+    if (row.some((cell) => cell !== "")) {
+        rows.push(row);
+    }
+
+    if (rows.length < 2) {
+        throw new Error("The CSV must contain a header and at least one contact.");
+    }
+
+    const headers = rows[0].map((header) => header.replace(/^\uFEFF/, "").trim());
+
+    if (headers.some((header) => !header)) {
+        throw new Error("Every CSV column must have a header.");
+    }
+
+    return rows.slice(1).map((cells) => {
+        const contact = {};
+
+        headers.forEach((header, index) => {
+            contact[header] = cells[index] || "";
+        });
+
+        return contact;
+    });
 }
 
-const valueFor = (row, candidates) => {
-  const keys = Object.keys(row);
-  const match = keys.find((key) => candidates.includes(key.toLowerCase().replace(/[^a-z0-9]/g, "")));
-  return match ? row[match] : "";
-};
+function autoMapHeaders(headers) {
+    const mapping = {};
 
-const inferAudience = (filename) => {
-  const name = filename.toLowerCase();
-  if (name.includes("expired")) return "Expired";
-  if (name.includes("landlord")) return "Landlords";
-  if (name.includes("export") || name.includes("agent")) return "Agent Database";
-  return "Rental Leads";
-};
+    for (const field of FIELDS) {
+        const aliases = FIELD_ALIASES[field.key] || [];
 
-function normalizeRow(row, audience, filename) {
-  const name = valueFor(row, ["name", "ownername", "landlordmanagement", "contactname", "fullname"]);
-  const email = valueFor(row, ["email", "e-mail", "emailaddress"]);
-  const phone = valueFor(row, ["phone", "phonenumber", "phone#", "mobile", "telephone"]);
-  const address = valueFor(row, ["currentaddress", "owneraddress", "address"]);
-  const notes = valueFor(row, ["notes", "clientrequirements", "socialmedia", "expiredstreeteasylisting"]);
-  let role = "renter";
-  let relationshipStatus = "lead";
+        const matchedHeader = headers.find((header) => {
+            const normalized = normalizeHeader(header);
 
-  if (audience === "Landlords") {
-    role = "landlord";
-    relationshipStatus = "professional_contact";
-  } else if (audience === "Expired") {
-    role = "seller";
-    relationshipStatus = "lead";
-  } else if (audience === "Agent Database") {
-    role = "broker";
-    relationshipStatus = "professional_contact";
-  } else if (filename.toLowerCase().includes("past rental")) {
-    relationshipStatus = "past_client";
-  }
+            return aliases.includes(normalized) ||
+                normalized === normalizeHeader(field.key);
+        });
 
-  return {
-    name,
-    email,
-    phone,
-    role,
-    roles: [role],
-    relationshipStatus,
-    audience,
-    importSource: filename,
-    sourceDetails: `Original CSV columns: ${Object.entries(row).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" | ")}`,
-    notes,
-    address: { street: address }
-  };
+        if (matchedHeader) {
+            mapping[field.key] = matchedHeader;
+        }
+    }
+
+    return mapping;
 }
 
-export default function CRMImport({ onClose, onImported }) {
-  const [files, setFiles] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
+function CRMImport() {
+    const navigate = useNavigate();
 
-  const totalRows = useMemo(() => files.reduce((sum, file) => sum + file.records.length, 0), [files]);
-  const preview = useMemo(() => files.flatMap((file) => file.records.slice(0, 3).map((row) => ({ ...row, __file: file.name, __audience: file.audience }))).slice(0, 8), [files]);
+    const [audience, setAudience] = useState("Rental Leads");
+    const [file, setFile] = useState(null);
+    const [rows, setRows] = useState([]);
+    const [mapping, setMapping] = useState({});
+    const [preview, setPreview] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [importing, setImporting] = useState(false);
+    const [error, setError] = useState("");
+    const [result, setResult] = useState(null);
 
-  const addFiles = async (selected) => {
-    setError("");
-    setResult(null);
-    const parsed = [];
-    for (const file of Array.from(selected || [])) {
-      if (!file.name.toLowerCase().endsWith(".csv")) {
-        setError(`${file.name}: please upload a CSV file.`);
-        continue;
-      }
-      const records = parseCSV(await file.text());
-      parsed.push({ name: file.name, audience: inferAudience(file.name), records });
-    }
-    setFiles((current) => [...current, ...parsed]);
-  };
+    const headers = useMemo(
+        () => rows.length ? Object.keys(rows[0]) : [],
+        [rows]
+    );
 
-  const updateAudience = (index, audience) => {
-    setFiles((current) => current.map((file, i) => i === index ? { ...file, audience } : file));
-  };
+    const token = sessionStorage.getItem("qb_admin_token");
 
-  const removeFile = (index) => setFiles((current) => current.filter((_, i) => i !== index));
+    const handleFile = async (event) => {
+        const selectedFile = event.target.files?.[0];
 
-  const handleImport = async () => {
-    setBusy(true);
-    setError("");
-    setResult(null);
-    try {
-      const token = sessionStorage.getItem("qb_admin_token");
-      const records = files.flatMap((file) => file.records.map((row) => normalizeRow(row, file.audience, file.name)));
-      if (!records.length) throw new Error("There are no contact rows to import.");
+        setError("");
+        setPreview(null);
+        setResult(null);
+        setRows([]);
+        setMapping({});
+        setFile(null);
 
-      const response = await fetch(`${API_URL}/api/contacts/import`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ records })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Import failed.");
-      setResult(data);
-      onImported?.(data);
-    } catch (err) {
-      setError(err.message || "Unable to import contacts.");
-    } finally {
-      setBusy(false);
-    }
-  };
+        if (!selectedFile) return;
 
-  return (
-    <section className="crm-import-page">
-      <div className="crm-import-header">
-        <div>
-          <button className="crm-import-back" type="button" onClick={onClose}><ArrowLeft size={16} /> Back to Contacts</button>
-          <p className="crm-import-eyebrow">QB REALTY GROUP · CRM</p>
-          <h1>Import Contacts</h1>
-          <p>Upload CSV files, assign each source to an audience, review the preview, and import in bulk.</p>
-        </div>
-      </div>
+        if (!selectedFile.name.toLowerCase().endsWith(".csv")) {
+            setError("Please upload a CSV file.");
+            return;
+        }
 
-      <div className="crm-import-upload">
-        <FileSpreadsheet size={28} />
-        <h2>Upload your CSV files</h2>
-        <p>Choose one or multiple CSV files. Audience is suggested from the filename and can be changed before importing.</p>
-        <label className="crm-import-select">
-          <Upload size={17} /> Choose CSV files
-          <input type="file" accept=".csv,text/csv" multiple onChange={(event) => addFiles(event.target.files)} />
-        </label>
-      </div>
+        try {
+            const text = await selectedFile.text();
+            const parsed = parseCSV(text);
 
-      {files.length > 0 && (
-        <div className="crm-import-card">
-          <div className="crm-import-card-heading">
-            <div><h2>Files ready to import</h2><p>{files.length} files · {totalRows.toLocaleString()} rows detected</p></div>
-          </div>
-          {files.map((file, index) => (
-            <div className="crm-import-file" key={`${file.name}-${index}`}>
-              <div className="crm-import-file-name"><FileSpreadsheet size={18} /><div><strong>{file.name}</strong><span>{file.records.length.toLocaleString()} records</span></div></div>
-              <select value={file.audience} onChange={(event) => updateAudience(index, event.target.value)}>
-                {AUDIENCES.map((audience) => <option key={audience} value={audience}>{audience}</option>)}
-              </select>
-              <button type="button" className="crm-import-remove" onClick={() => removeFile(index)} aria-label={`Remove ${file.name}`}><X size={17} /></button>
+            if (parsed.length > 2000) {
+                throw new Error("Imports are limited to 2,000 rows at a time.");
+            }
+
+            const parsedHeaders = Object.keys(parsed[0] || {});
+
+            setFile(selectedFile);
+            setRows(parsed);
+            setMapping(autoMapHeaders(parsedHeaders));
+        } catch (err) {
+            setError(err.message || "Unable to read this CSV file.");
+        }
+    };
+
+    const updateMapping = (field, header) => {
+        setMapping((current) => {
+            const next = { ...current };
+
+            if (header) {
+                next[field] = header;
+            } else {
+                delete next[field];
+            }
+
+            return next;
+        });
+
+        setPreview(null);
+        setResult(null);
+    };
+
+    const requestImport = async (endpoint) => {
+        if (!token) {
+            throw new Error(
+                "Your login session could not be found. Please log out and sign in again."
+            );
+        }
+
+        const response = await fetch(`${API_URL}/api/contacts/${endpoint}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                audience,
+                rows,
+                mapping
+            })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.message || `Request failed (${response.status}).`);
+        }
+
+        return data;
+    };
+
+    const previewImport = async () => {
+        if (!rows.length) {
+            setError("Upload a CSV file first.");
+            return;
+        }
+
+        if (!mapping.email && !mapping.phone && !mapping.alternatePhone &&
+            !mapping.displayName && !mapping.firstName &&
+            !mapping.lastName && !mapping.organizationName) {
+            setError("Map at least a name, organization, email, or phone column.");
+            return;
+        }
+
+        setLoading(true);
+        setError("");
+        setPreview(null);
+        setResult(null);
+
+        try {
+            const data = await requestImport("import/preview");
+            setPreview(data);
+        } catch (err) {
+            setError(err.message || "Unable to check for duplicates.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const runImport = async () => {
+        if (!preview) {
+            setError("Check for duplicates before importing.");
+            return;
+        }
+
+        if (preview.counts?.conflicts > 0) {
+            setError("Resolve the email and phone conflicts before importing.");
+            return;
+        }
+
+        const counts = preview.counts || {};
+
+        const confirmed = window.confirm(
+            `Import ${counts.new || 0} new contacts and add ${counts.existing || 0} existing contacts to ${audience}? Duplicate rows and contacts already in this audience will be skipped.`
+        );
+
+        if (!confirmed) return;
+
+        setImporting(true);
+        setError("");
+
+        try {
+            const data = await requestImport("import");
+            setResult(data);
+        } catch (err) {
+            setError(err.message || "Unable to import contacts.");
+        } finally {
+            setImporting(false);
+        }
+    };
+
+    const resetImport = () => {
+        setFile(null);
+        setRows([]);
+        setMapping({});
+        setPreview(null);
+        setResult(null);
+        setError("");
+        setAudience("Rental Leads");
+
+        const input = document.getElementById("crm-import-file");
+        if (input) input.value = "";
+    };
+
+    return (
+        <main className="crm-import-page">
+            <div className="crm-import-heading">
+                <button
+                    type="button"
+                    className="crm-import-back"
+                    onClick={() => navigate("/crm")}
+                >
+                    <ArrowLeft size={17} />
+                    Back to Contacts
+                </button>
+
+                <div>
+                    <p className="crm-import-eyebrow">CONTACT MANAGEMENT</p>
+                    <h1>Mass Import</h1>
+                    <p>Upload, organize, and import your contact databases.</p>
+                </div>
             </div>
-          ))}
-          <div className="crm-import-note">Marketing permissions default to <strong>Unknown</strong>. No email or SMS marketing consent is assumed from an uploaded contact list.</div>
-        </div>
-      )}
 
-      {preview.length > 0 && (
-        <div className="crm-import-card">
-          <h2>Preview</h2>
-          <p className="crm-import-subtitle">Showing up to 8 sample rows. Original columns and notes are retained in the import source details.</p>
-          <div className="crm-import-table-wrap">
-            <table className="crm-import-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Audience</th><th>Source file</th></tr></thead>
-              <tbody>{preview.map((row, i) => <tr key={`${row.__file}-${i}`}><td>{row.Name || row["Owner Name"] || row["Landlord Management"] || row.name || "—"}</td><td>{row.Email || row.Email || row["E-mail"] || row["E-mail"] || "—"}</td><td>{row["Phone number"] || row["Phone #"] || row.Phone || "—"}</td><td>{row.__audience}</td><td>{row.__file}</td></tr>)}</tbody>
-            </table>
-          </div>
-        </div>
-      )}
+            <section className="crm-import-card">
+                <div className="crm-import-section-heading">
+                    <FileSpreadsheet size={21} />
+                    <div>
+                        <h2>Choose an Audience</h2>
+                        <p>Each import is assigned to one separate audience.</p>
+                    </div>
+                </div>
 
-      {error && <div className="crm-import-error">{error}</div>}
-      {result && (
-        <div className="crm-import-result">
-          <CheckCircle2 size={21} />
-          <div><strong>Import complete</strong><p>{result.summary.imported} imported · {result.summary.duplicates} duplicates skipped · {result.summary.rejected} rows need review</p></div>
-        </div>
-      )}
-      {result?.rejected?.length > 0 && <details className="crm-import-details"><summary>View rejected rows</summary>{result.rejected.slice(0, 30).map((item) => <p key={item.row}>Row {item.row}: {item.reason}</p>)}</details>}
-      {result?.duplicates?.length > 0 && <details className="crm-import-details"><summary>View duplicates skipped</summary>{result.duplicates.slice(0, 30).map((item) => <p key={`${item.row}-${item.name}`}>Row {item.row}: {item.name} (matched by {item.matchedBy})</p>)}</details>}
+                <select
+                    value={audience}
+                    onChange={(event) => {
+                        setAudience(event.target.value);
+                        setPreview(null);
+                        setResult(null);
+                    }}
+                    className="crm-import-select"
+                    disabled={importing}
+                >
+                    {AUDIENCES.map((item) => (
+                        <option key={item} value={item}>{item}</option>
+                    ))}
+                </select>
 
-      <div className="crm-import-actions">
-        <button type="button" className="crm-import-cancel" onClick={onClose}>Cancel</button>
-        <button type="button" className="crm-import-submit" onClick={handleImport} disabled={!files.length || !totalRows || busy || Boolean(result)}>
-          {busy ? "Importing..." : result ? "Imported" : `Import ${totalRows.toLocaleString()} contacts`}
-        </button>
-      </div>
-    </section>
-  );
+                <div className="crm-import-audience-list">
+                    {AUDIENCES.map((item) => (
+                        <span
+                            key={item}
+                            className={item === audience ? "selected" : ""}
+                        >
+                            {item}
+                        </span>
+                    ))}
+                </div>
+            </section>
+
+            <section className="crm-import-card">
+                <div className="crm-import-section-heading">
+                    <Upload size={21} />
+                    <div>
+                        <h2>Upload CSV</h2>
+                        <p>Select a CSV export from your contacts or database.</p>
+                    </div>
+                </div>
+
+                <label className="crm-import-upload" htmlFor="crm-import-file">
+                    <Upload size={27} />
+                    <strong>{file ? file.name : "Choose a CSV file"}</strong>
+                    <span>
+                        {file
+                            ? `${rows.length.toLocaleString()} records detected`
+                            : "Click to browse your computer"}
+                    </span>
+                </label>
+
+                <input
+                    id="crm-import-file"
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={handleFile}
+                    hidden
+                />
+
+                {rows.length > 0 && (
+                    <div className="crm-import-file-info">
+                        <FileSpreadsheet size={17} />
+                        <span>{file?.name}</span>
+                        <strong>{rows.length.toLocaleString()} rows</strong>
+                    </div>
+                )}
+            </section>
+
+            {rows.length > 0 && (
+                <section className="crm-import-card">
+                    <div className="crm-import-section-heading">
+                        <Users size={21} />
+                        <div>
+                            <h2>Map CSV Columns</h2>
+                            <p>We automatically matched common headers. Review the fields before checking duplicates.</p>
+                        </div>
+                    </div>
+
+                    <div className="crm-import-mapping-grid">
+                        {FIELDS.map((field) => (
+                            <label key={field.key} className="crm-import-map-field">
+                                <span>{field.label}</span>
+                                <select
+                                    value={mapping[field.key] || ""}
+                                    onChange={(event) =>
+                                        updateMapping(field.key, event.target.value)
+                                    }
+                                    disabled={importing}
+                                >
+                                    <option value="">Not mapped</option>
+                                    {headers.map((header) => (
+                                        <option key={header} value={header}>
+                                            {header}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ))}
+                    </div>
+
+                    <p className="crm-import-muted">
+                        Unmapped fields will keep their default values. Marketing permissions that are not supplied remain unknown.
+                    </p>
+
+                    <div className="crm-import-table-wrap">
+                        <table className="crm-import-table">
+                            <thead>
+                                <tr>
+                                    {headers.slice(0, 6).map((header) => (
+                                        <th key={header}>{header}</th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.slice(0, 8).map((row, index) => (
+                                    <tr key={index}>
+                                        {headers.slice(0, 6).map((header) => (
+                                            <td key={header}>{row[header] || "—"}</td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p className="crm-import-muted">
+                        Showing up to 8 of {rows.length.toLocaleString()} records.
+                    </p>
+
+                    <button
+                        type="button"
+                        className="crm-import-primary"
+                        onClick={previewImport}
+                        disabled={loading || importing}
+                    >
+                        {loading ? (
+                            <>
+                                <RefreshCw size={16} className="crm-import-spin" />
+                                Checking Database...
+                            </>
+                        ) : "Check for Duplicates"}
+                    </button>
+                </section>
+            )}
+
+            {preview && (
+                <section className="crm-import-card">
+                    <div className="crm-import-section-heading">
+                        <CheckCircle size={21} />
+                        <div>
+                            <h2>Duplicate Check Results</h2>
+                            <p>{preview.message}</p>
+                        </div>
+                    </div>
+
+                    <div className="crm-import-stats">
+                        <div><span>Total</span><strong>{preview.counts?.total ?? 0}</strong></div>
+                        <div><span>New</span><strong>{preview.counts?.new ?? 0}</strong></div>
+                        <div><span>Existing</span><strong>{preview.counts?.existing ?? 0}</strong></div>
+                        <div><span>Already in Audience</span><strong>{preview.counts?.alreadyInAudience ?? 0}</strong></div>
+                        <div><span>Duplicate Rows</span><strong>{preview.counts?.duplicateRows ?? 0}</strong></div>
+                        <div><span>Conflicts</span><strong>{preview.counts?.conflicts ?? 0}</strong></div>
+                        <div><span>Skipped</span><strong>{preview.counts?.skipped ?? 0}</strong></div>
+                    </div>
+
+                    <div className="crm-import-review-list">
+                        {(preview.preview || []).map((item, index) => (
+                            <div key={`${item.existingContactId || item.email || item.phone || item.displayName}-${index}`}>
+                                <div>
+                                    <strong>{item.displayName || "Unnamed contact"}</strong>
+                                    <span>{item.email || item.phone || item.alternatePhone || item.existingName || "No contact details"}</span>
+                                    {item.message && <small>{item.message}</small>}
+                                </div>
+
+                                <span className={`crm-import-status ${item.result}`}>
+                                    {String(item.result || "").replaceAll("_", " ")}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+
+                    <p className="crm-import-muted">
+                        The review displays up to 100 records. All uploaded records are included in the import operation.
+                    </p>
+
+                    <button
+                        type="button"
+                        className="crm-import-primary"
+                        onClick={runImport}
+                        disabled={
+                            importing ||
+                            loading ||
+                            (preview.counts?.conflicts || 0) > 0
+                        }
+                    >
+                        {importing
+                            ? "Importing Contacts..."
+                            : `Import ${preview.counts?.new || 0} New Contacts`}
+                    </button>
+
+                    {(preview.counts?.conflicts || 0) > 0 && (
+                        <p className="crm-import-warning">
+                            Resolve the email/phone conflicts before importing.
+                        </p>
+                    )}
+                </section>
+            )}
+
+            {result && (
+                <section className="crm-import-card crm-import-success">
+                    <CheckCircle size={25} />
+                    <h2>Import Complete</h2>
+                    <p>{result.message}</p>
+
+                    <div className="crm-import-stats">
+                        <div><span>Created</span><strong>{result.created ?? 0}</strong></div>
+                        <div><span>Updated</span><strong>{result.updated ?? 0}</strong></div>
+                        <div><span>Skipped</span><strong>{result.skipped ?? 0}</strong></div>
+                        <div><span>Failed</span><strong>{result.failed ?? 0}</strong></div>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="crm-import-primary"
+                        onClick={() => navigate("/crm")}
+                    >
+                        Return to Contacts
+                    </button>
+
+                    <button
+                        type="button"
+                        className="crm-import-secondary"
+                        onClick={resetImport}
+                    >
+                        Import Another File
+                    </button>
+                </section>
+            )}
+
+            {error && (
+                <div className="crm-import-error">
+                    <AlertCircle size={18} />
+                    {error}
+                </div>
+            )}
+        </main>
+    );
 }
+
+export default CRMImport;

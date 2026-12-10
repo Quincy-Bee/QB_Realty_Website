@@ -1,1 +1,497 @@
-.crm-import-page{max-width:1180px;margin:0 auto;padding:28px;color:#202124}.crm-import-header h1{font-size:30px;margin:12px 0 8px}.crm-import-header p{color:#73777f;margin:0}.crm-import-back{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:#555;cursor:pointer;padding:0}.crm-import-eyebrow{font-size:11px;letter-spacing:1.5px;font-weight:700;color:#8a775c!important;margin-top:24px!important}.crm-import-upload,.crm-import-card{background:#fff;border:1px solid #e7e7e7;border-radius:14px;padding:26px;margin-top:22px}.crm-import-upload{text-align:center;border-style:dashed}.crm-import-upload>svg{color:#927c5e}.crm-import-upload h2,.crm-import-card h2{font-size:17px;margin:12px 0 6px}.crm-import-upload p,.crm-import-subtitle,.crm-import-card-heading p{color:#777;font-size:13px}.crm-import-select{display:inline-flex;align-items:center;gap:9px;background:#252525;color:white;padding:12px 18px;border-radius:8px;margin-top:12px;cursor:pointer;font-size:13px}.crm-import-select input{display:none}.crm-import-file{display:grid;grid-template-columns:minmax(0,1fr) 210px 34px;gap:14px;align-items:center;padding:13px 0;border-top:1px solid #eee}.crm-import-file-name{display:flex;gap:11px;align-items:center;min-width:0}.crm-import-file-name>svg{color:#8d795f;flex-shrink:0}.crm-import-file-name strong,.crm-import-file-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crm-import-file-name strong{font-size:13px}.crm-import-file-name span{font-size:11px;color:#888;margin-top:4px}.crm-import-file select{padding:10px;border:1px solid #ddd;border-radius:7px;background:#fff}.crm-import-remove{border:0;background:transparent;color:#888;cursor:pointer}.crm-import-note{background:#f7f5f1;padding:12px;border-radius:8px;font-size:12px;color:#68645d;margin-top:15px}.crm-import-table-wrap{overflow:auto}.crm-import-table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}.crm-import-table th,.crm-import-table td{text-align:left;padding:12px;border-bottom:1px solid #eee}.crm-import-table th{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#777}.crm-import-error{background:#fff2f0;border:1px solid #f1c5be;color:#9b3226;padding:13px;border-radius:8px;margin-top:16px}.crm-import-result{display:flex;gap:12px;align-items:flex-start;background:#f0f7f1;border:1px solid #cfe4d1;padding:15px;border-radius:9px;margin-top:16px;color:#276338}.crm-import-result p{margin:4px 0 0;font-size:13px}.crm-import-details{font-size:13px;margin-top:12px}.crm-import-details p{color:#777}.crm-import-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.crm-import-actions button{border-radius:8px;padding:12px 18px;cursor:pointer;font-weight:600}.crm-import-cancel{background:#fff;border:1px solid #ddd;color:#555}.crm-import-submit{background:#242424;border:1px solid #242424;color:#fff}.crm-import-submit:disabled{opacity:.5;cursor:not-allowed}@media(max-width:650px){.crm-import-page{padding:18px}.crm-import-file{grid-template-columns:1fr 34px}.crm-import-file select{grid-column:1;grid-row:2}.crm-import-remove{grid-column:2;grid-row:1}.crm-import-actions{flex-direction:column-reverse}.crm-import-actions button{width:100%}}
+
+.crm-import-page {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+    color: #171717;
+}
+
+.crm-import-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    margin-bottom: 30px;
+}
+
+.crm-import-heading h1 {
+    margin: 5px 0 8px;
+    font-size: 32px;
+    font-weight: 650;
+    letter-spacing: -1px;
+}
+
+.crm-import-heading p {
+    color: #777;
+    margin: 0;
+    font-size: 14px;
+}
+
+.crm-import-eyebrow {
+    color: #888 !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.crm-import-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    width: fit-content;
+    padding: 9px 0;
+    border: none;
+    background: transparent;
+    color: #555;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.crm-import-back:hover {
+    color: #000;
+}
+
+.crm-import-card {
+    background: #fff;
+    border: 1px solid #e9e9e9;
+    border-radius: 12px;
+    padding: 26px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+
+.crm-import-section-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 22px;
+}
+
+.crm-import-section-heading > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #555;
+}
+
+.crm-import-section-heading h2 {
+    margin: 0 0 5px;
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.crm-import-section-heading p {
+    margin: 0;
+    color: #888;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.crm-import-select {
+    width: 100%;
+    max-width: 420px;
+    min-height: 45px;
+    padding: 0 13px;
+    border: 1px solid #dedede;
+    border-radius: 7px;
+    background: #fff;
+    color: #222;
+    font-size: 14px;
+    outline: none;
+}
+
+.crm-import-select:focus,
+.crm-import-map-field select:focus {
+    border-color: #777;
+}
+
+.crm-import-audience-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 17px;
+}
+
+.crm-import-audience-list span {
+    padding: 7px 12px;
+    border: 1px solid #e8e8e8;
+    border-radius: 30px;
+    color: #777;
+    background: #fafafa;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.crm-import-audience-list span.selected {
+    border-color: #222;
+    background: #222;
+    color: #fff;
+}
+
+.crm-import-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 170px;
+    padding: 25px;
+    border: 1.5px dashed #ccc;
+    border-radius: 9px;
+    background: #fcfcfc;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.crm-import-upload:hover {
+    border-color: #555;
+    background: #f7f7f7;
+}
+
+.crm-import-upload svg {
+    color: #777;
+}
+
+.crm-import-upload strong {
+    color: #222;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.crm-import-upload span {
+    color: #999;
+    font-size: 12px;
+}
+
+.crm-import-file-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #ededed;
+    border-radius: 7px;
+    background: #fafafa;
+    font-size: 12px;
+}
+
+.crm-import-file-info svg {
+    color: #777;
+    flex-shrink: 0;
+}
+
+.crm-import-file-info span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.crm-import-file-info strong {
+    white-space: nowrap;
+}
+
+.crm-import-mapping-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.crm-import-map-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.crm-import-map-field span {
+    color: #555;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.crm-import-map-field select {
+    width: 100%;
+    height: 41px;
+    padding: 0 10px;
+    border: 1px solid #e1e1e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-size: 12px;
+    outline: none;
+}
+
+.crm-import-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 20px;
+    border: 1px solid #eee;
+    border-radius: 7px;
+}
+
+.crm-import-table {
+    width: 100%;
+    min-width: 550px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.crm-import-table th {
+    padding: 12px;
+    background: #f8f8f8;
+    color: #777;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.crm-import-table td {
+    max-width: 220px;
+    padding: 12px;
+    border-top: 1px solid #eee;
+    color: #444;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crm-import-muted {
+    margin: 12px 0;
+    color: #999;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.crm-import-primary,
+.crm-import-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 0 19px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.crm-import-primary {
+    margin-top: 18px;
+    border: 1px solid #222;
+    background: #222;
+    color: #fff;
+}
+
+.crm-import-primary:hover:not(:disabled) {
+    background: #444;
+}
+
+.crm-import-secondary {
+    margin: 18px 0 0 9px;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #333;
+}
+
+.crm-import-secondary:hover {
+    background: #f7f7f7;
+}
+
+.crm-import-primary:disabled,
+.crm-import-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.crm-import-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.crm-import-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-height: 82px;
+    padding: 15px;
+    border: 1px solid #ededed;
+    border-radius: 7px;
+    background: #fafafa;
+}
+
+.crm-import-stats span {
+    color: #888;
+    font-size: 11px;
+}
+
+.crm-import-stats strong {
+    color: #222;
+    font-size: 23px;
+    font-weight: 650;
+}
+
+.crm-import-review-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid #eee;
+}
+
+.crm-import-review-list > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 14px 2px;
+    border-bottom: 1px solid #eee;
+}
+
+.crm-import-review-list > div > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.crm-import-review-list strong {
+    color: #333;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.crm-import-review-list span {
+    color: #999;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.crm-import-review-list small {
+    color: #b06b35;
+    font-size: 11px;
+}
+
+.crm-import-status {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border-radius: 20px;
+    background: #f1f1f1;
+    color: #555 !important;
+    font-size: 10px !important;
+    font-weight: 650;
+    text-transform: capitalize;
+}
+
+.crm-import-status.new {
+    background: #eaf5ed;
+    color: #277342 !important;
+}
+
+.crm-import-status.existing {
+    background: #eaf0f8;
+    color: #365e91 !important;
+}
+
+.crm-import-status.already_in_audience,
+.crm-import-status.duplicate {
+    background: #f1f1f1;
+    color: #777 !important;
+}
+
+.crm-import-status.conflict {
+    background: #fff0ed;
+    color: #b33d2c !important;
+}
+
+.crm-import-warning {
+    margin-top: 14px;
+    color: #b33d2c;
+    font-size: 12px;
+}
+
+.crm-import-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid #f1d2cc;
+    border-radius: 7px;
+    background: #fff5f3;
+    color: #a83b2d;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.crm-import-error svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.crm-import-success {
+    border-color: #dcebe0;
+}
+
+.crm-import-success > svg {
+    color: #32834b;
+}
+
+.crm-import-success h2 {
+    margin: 12px 0 5px;
+    font-size: 20px;
+}
+
+.crm-import-success > p {
+    color: #777;
+    font-size: 13px;
+}
+
+.crm-import-spin {
+    animation: crm-import-rotation 1s linear infinite;
+}
+
+@keyframes crm-import-rotation {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 700px) {
+    .crm-import-page {
+        padding: 20px 14px;
+    }
+
+    .crm-import-heading h1 {
+        font-size: 27px;
+    }
+
+    .crm-import-card {
+        padding: 19px 15px;
+        margin-bottom: 16px;
+    }
+
+    .crm-import-mapping-grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .crm-import-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .crm-import-review-list > div {
+        align-items: flex-start;
+    }
+
+    .crm-import-primary,
+    .crm-import-secondary {
+        width: 100%;
+        margin: 14px 0 0;
+    }
+}

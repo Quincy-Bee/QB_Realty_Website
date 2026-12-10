@@ -9,7 +9,8 @@ import {
   UserRound,
   Settings,
   LogOut,
-  House
+  House,
+  FileUp
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +20,7 @@ const navigation = [
   { name: "Overview", path: "/", icon: LayoutDashboard },
   { name: "Listings", path: "/listings", icon: Building2 },
   { name: "CRM", path: "/crm", icon: Users },
+  { name: "Import Contacts", path: "/crm/import", icon: FileUp },
   { name: "Prospecting", path: "/prospecting", icon: Target },
   { name: "Reachout", path: "/reachout", icon: Send },
 ];
@@ -56,7 +58,7 @@ function Sidebar() {
             <NavLink
               key={path}
               to={path}
-              end={path === "/"}
+              end={path === "/" || path === "/crm"}
               className={({ isActive }) =>
                 `nav-link ${isActive ? "active" : ""}`
               }

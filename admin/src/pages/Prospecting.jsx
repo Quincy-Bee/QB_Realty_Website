@@ -78,7 +78,7 @@ function Prospecting() {
       const params = new URLSearchParams({
         page: "1",
         limit: "100",
-        isArchived: String(showArchived)
+        archived: String(showArchived)
       });
 
       if (search.trim()) params.set("search", search.trim());
@@ -99,7 +99,7 @@ function Prospecting() {
         throw new Error(data.message || "Unable to load prospects.");
       }
 
-      setProspects(data.prospects || []);
+      setProspects(data.records || []);
       setPagination(data.pagination || {
         total: 0,
         page: 1,

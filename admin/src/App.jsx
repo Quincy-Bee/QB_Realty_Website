@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
@@ -12,6 +11,7 @@ import Login from "./pages/Login";
 
 import Prospecting from "./pages/Prospecting";
 import Listings from "./pages/Listings";
+import Reachout from "./pages/Reachout";
 
 import "./App.css";
 
@@ -36,32 +36,14 @@ function DashboardLayout() {
         <div className="page-content">
           <Routes>
             <Route path="/" element={<Overview />} />
-            <Route
-              path="/listings"
-              element={<Listings />}
-            />
+            <Route path="/listings" element={<Listings />} />
             <Route path="/crm" element={<CRM />} />
             <Route path="/crm/import" element={<CRMImport />} />
-            <Route
-              path="/prospecting"
-              element={<Prospecting />}
-            />
-            <Route
-              path="/reachout"
-              element={<PlaceholderPage title="Reachout" />}
-            />
-            <Route
-              path="/team"
-              element={<PlaceholderPage title="Team" />}
-            />
-            <Route
-              path="/settings"
-              element={<PlaceholderPage title="Settings" />}
-            />
-            <Route
-              path="*"
-              element={<PlaceholderPage title="Page not found" />}
-            />
+            <Route path="/prospecting" element={<Prospecting />} />
+            <Route path="/reachout" element={<Reachout />} />
+            <Route path="/team" element={<PlaceholderPage title="Team" />} />
+            <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+            <Route path="*" element={<PlaceholderPage title="Page not found" />} />
           </Routes>
         </div>
       </main>

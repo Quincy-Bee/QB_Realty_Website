@@ -20,7 +20,7 @@
 
 .welcome-section h2 {
   margin: 5px 0 7px;
-  font-family: var(--font-display);
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 32px;
   font-weight: 500;
 }
@@ -36,14 +36,17 @@
   align-items: center;
   gap: 9px;
   padding: 12px 17px;
-
   border: 0;
   border-radius: var(--radius-small);
   background: #272727;
   color: #ffffff;
   font-size: 12px;
-  cursor: not-allowed;
-  opacity: 0.75;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.primary-button:hover {
+  background: #927651;
 }
 
 .metrics-grid {
@@ -84,7 +87,7 @@
 
 .metric-card h3 {
   margin: 15px 0 4px;
-  font-family: var(--font-display);
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 27px;
   font-weight: 500;
 }
@@ -113,6 +116,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  margin-bottom: 17px;
 }
 
 .panel-heading h3 {
@@ -136,7 +140,11 @@
   background: none;
   color: #927651;
   font-size: 11px;
-  cursor: not-allowed;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: #272727;
 }
 
 .empty-state {
@@ -171,6 +179,174 @@
   color: #999999;
   font-size: 11px;
   line-height: 1.7;
+}
+
+.dashboard-loading {
+  min-height: 205px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #999999;
+  font-size: 12px;
+}
+
+.loading-icon {
+  animation: overview-spin 1s linear infinite;
+}
+
+@keyframes overview-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.overview-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  border: 1px solid #efd6d6;
+  border-radius: 6px;
+  background: #fff8f8;
+  color: #a34c4c;
+  font-size: 12px;
+}
+
+.overview-error button {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #a34c4c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activity-list,
+.follow-up-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-item,
+.follow-up-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.activity-item:last-child,
+.follow-up-item:last-child {
+  border-bottom: 0;
+}
+
+.activity-item-icon,
+.follow-up-item-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f5f2ed;
+  color: #927651;
+}
+
+.activity-item-content,
+.follow-up-item-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.activity-item-content p,
+.follow-up-item-content p {
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+  color: #333333;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.activity-item-content span,
+.follow-up-item-content span {
+  color: #999999;
+  font-size: 10px;
+}
+
+.activity-item time {
+  flex-shrink: 0;
+  color: #999999;
+  font-size: 10px;
+}
+
+.follow-up-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  color: #777777;
+  font-size: 10px;
+}
+
+.follow-up-date small {
+  color: #999999;
+  font-size: 9px;
+}
+
+.follow-up-date .overdue-label {
+  color: #b34b4b;
+  font-weight: 600;
+}
+
+.dashboard-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 20px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+
+.dashboard-quick-actions > div {
+  flex: 1;
+}
+
+.dashboard-quick-actions h3 {
+  margin: 0 0 5px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.dashboard-quick-actions p {
+  margin: 0;
+  color: #999999;
+  font-size: 10px;
+}
+
+.dashboard-quick-actions button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: #ffffff;
+  color: #555555;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dashboard-quick-actions button:hover {
+  border-color: #927651;
+  color: #927651;
 }
 
 .dashboard-footer {
@@ -225,5 +401,23 @@
 
   .dashboard-panel {
     padding: 17px;
+  }
+
+  .activity-item,
+  .follow-up-item {
+    gap: 8px;
+  }
+
+  .activity-item time {
+    font-size: 9px;
+  }
+
+  .dashboard-quick-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dashboard-quick-actions button {
+    justify-content: space-between;
   }
 }

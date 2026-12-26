@@ -36,7 +36,6 @@
 
     </header>
 
-
     <main>
 
         <section class="page-intro">
@@ -57,86 +56,13 @@
 
         </section>
 
+        <section id="listings-container" aria-live="polite">
 
-        <section class="featured-listing">
-
-            <a href="https://streeteasy.com/building/1710-carroll-street-brooklyn/d5" target="_blank"
-                class="featured-image">
-
-                <img src="./images/IMG_8000.jpg" alt="1710 Carroll Street D5">
-
-                <span class="property-tag">
-                    FOR SALE
-                </span>
-
-            </a>
-
-
-            <div class="featured-details">
-
-                <div>
-                    <span class="property-number">
-                        01
-                    </span>
-                </div>
-
-                <div>
-
-                    <span class="property-location">
-                        WEEKSVILLE · BROOKLYN
-                    </span>
-
-                    <h2>
-                        1710 CARROLL<br>
-                        STREET #D5
-                    </h2>
-
-                </div>
-
-                <div>
-
-                    <div class="property-price">
-                        $245,000
-                    </div>
-
-                    <div class="property-meta">
-                        <span>1 BEDROOM</span>
-                        <span>1 BATHROOM</span>
-                    </div>
-
-                    <p>
-                        A refined, newly renovated one-bedroom in Crown Heights, steps from Lincoln Terrace Park.
-                        <br><br>
-
-                        Apartment D5 at 1710 Carroll Street offers a fresh take on classic Brooklyn living. This newly
-                        renovated one-bedroom, one-bath co-op pairs updated interiors with a sought-after location steps
-                        from Lincoln Terrace Park. Featuring a thoughtfully refreshed kitchen, HydroShield wood-based
-                        laminate flooring, and a comfortable layout, the residence offers an inviting place to call home
-                        in the heart of Crown Heights.
-                        <br><br>
-                        The apartment features a renovated kitchen, updated finishes, and wood-based laminate flooring
-                        throughout. The one-bedroom layout offers a comfortable living space, a separate bedroom, and a
-                        functional floor plan designed for everyday living.
-                        <br><br>
-                        The 1926 building is carefully maintained, with an elevator, a live-in superintendent, and a
-                        wheelchair-accessible entrance. Restaurants and shops along Utica Avenue are a short walk away,
-                        and the 3 and 4 trains at the Utica Avenue station are approximately seven minutes on foot.
-
-                    </p>
-
-                    <a href="https://streeteasy.com/building/1710-carroll-street-brooklyn/d5" target="_blank"
-                        class="text-link">
-
-                        VIEW PROPERTY <span></span>
-
-                    </a>
-
-                </div>
-
-            </div>
+            <p class="listings-message">
+                Loading properties...
+            </p>
 
         </section>
-
 
         <section class="buy-cta">
 
@@ -163,7 +89,6 @@
 
     </main>
 
-
     <footer class="site-footer">
 
         <div class="footer-brand">
@@ -184,6 +109,245 @@
         </div>
 
     </footer>
+
+    <script>
+        const API_URL = window.location.hostname === "localhost"
+            || window.location.hostname === "127.0.0.1"
+            ? "http://localhost:5001"
+            : "https://qb-realty-backend.vercel.app";
+
+        const listingsContainer = document.getElementById("listings-container");
+
+        const formatPrice = (price) => {
+            return new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: "USD",
+                maximumFractionDigits: 0
+            }).format(price || 0);
+        };
+
+        const createElement = (tag, className, text) => {
+            const element = document.createElement(tag);
+
+            if (className) {
+                element.className = className;
+            }
+
+            if (text !== undefined) {
+                element.textContent = text;
+            }
+
+            return element;
+        };
+
+        const createListingCard = (listing, index) => {
+            const section = createElement("section", "featured-listing");
+
+            const imageContainer = createElement("div", "featured-image");
+
+            const image = document.createElement("img");
+
+            image.alt = [
+                listing.address?.street,
+                listing.address?.apartment
+            ].filter(Boolean).join(" ");
+
+            const photo = listing.photos?.find(
+                (url) => typeof url === "string" && url.trim()
+            );
+
+            if (photo) {
+                image.src = photo;
+
+                image.onerror = () => {
+                    image.remove();
+                    imageContainer.classList.add("no-property-image");
+                    imageContainer.appendChild(
+                        createElement("span", "image-placeholder", "QB REALTY GROUP")
+                    );
+                };
+
+                imageContainer.appendChild(image);
+            } else {
+                imageContainer.classList.add("no-property-image");
+
+                imageContainer.appendChild(
+                    createElement("span", "image-placeholder", "QB REALTY GROUP")
+                );
+            }
+
+            const status = createElement(
+                "span",
+                "property-tag",
+                listing.status === "Coming Soon" ? "COMING SOON" : "FOR SALE"
+            );
+
+            imageContainer.appendChild(status);
+
+            const details = createElement("div", "featured-details");
+
+            const numberColumn = document.createElement("div");
+
+            numberColumn.appendChild(
+                createElement(
+                    "span",
+                    "property-number",
+                    String(index + 1).padStart(2, "0")
+                )
+            );
+
+            const addressColumn = document.createElement("div");
+
+            const location = [
+                listing.neighborhood,
+                listing.borough
+            ].filter(Boolean).join(" · ").toUpperCase();
+
+            addressColumn.appendChild(
+                createElement("span", "property-location", location)
+            );
+
+            const fullAddress = [
+                listing.address?.street,
+                listing.address?.apartment
+            ].filter(Boolean).join(" ");
+
+            addressColumn.appendChild(
+                createElement("h2", "", fullAddress.toUpperCase())
+            );
+
+            const informationColumn = document.createElement("div");
+
+            informationColumn.appendChild(
+                createElement(
+                    "div",
+                    "property-price",
+                    formatPrice(listing.price)
+                )
+            );
+
+            const meta = createElement("div", "property-meta");
+
+            meta.appendChild(
+                createElement(
+                    "span",
+                    "",
+                    `${listing.bedrooms ?? 0} ${Number(listing.bedrooms) === 1 ? "BEDROOM" : "BEDROOMS"}`
+                )
+            );
+
+            meta.appendChild(
+                createElement(
+                    "span",
+                    "",
+                    `${listing.bathrooms ?? 0} ${Number(listing.bathrooms) === 1 ? "BATHROOM" : "BATHROOMS"}`
+                )
+            );
+
+            informationColumn.appendChild(meta);
+
+            if (listing.description) {
+                informationColumn.appendChild(
+                    createElement("p", "", listing.description)
+                );
+            }
+
+            const propertyLink = createElement(
+                "a",
+                "text-link",
+                listing.listingUrl ? "VIEW PROPERTY" : "INQUIRE ABOUT PROPERTY"
+            );
+
+            // Use the external listing URL when available.
+            // Otherwise, direct visitors to the QB Realty contact page.
+            let externalUrl;
+
+            try {
+                externalUrl = listing.listingUrl
+                    ? new URL(listing.listingUrl)
+                    : null;
+            } catch {
+                externalUrl = null;
+            }
+
+            if (
+                externalUrl &&
+                ["http:", "https:"].includes(externalUrl.protocol)
+            ) {
+                propertyLink.href = externalUrl.href;
+                propertyLink.target = "_blank";
+                propertyLink.rel = "noopener noreferrer";
+            } else {
+                propertyLink.href = "./contact.html";
+            }
+
+            const arrow = document.createElement("span");
+            propertyLink.appendChild(arrow);
+
+            informationColumn.appendChild(propertyLink);
+
+            details.appendChild(numberColumn);
+            details.appendChild(addressColumn);
+            details.appendChild(informationColumn);
+
+            section.appendChild(imageContainer);
+            section.appendChild(details);
+
+            return section;
+        };
+
+        const loadListings = async () => {
+            try {
+                const response = await fetch(
+                    `${API_URL}/api/public/listings`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Unable to retrieve properties.");
+                }
+
+                const data = await response.json();
+                const listings = Array.isArray(data.records)
+                    ? data.records
+                    : [];
+
+                listingsContainer.replaceChildren();
+
+                if (listings.length === 0) {
+                    listingsContainer.appendChild(
+                        createElement(
+                            "p",
+                            "listings-message",
+                            "There are currently no featured properties available. Please check back soon."
+                        )
+                    );
+
+                    return;
+                }
+
+                listings.forEach((listing, index) => {
+                    listingsContainer.appendChild(
+                        createListingCard(listing, index)
+                    );
+                });
+
+            } catch (error) {
+                console.error("Listings error:", error);
+
+                listingsContainer.replaceChildren();
+
+                listingsContainer.appendChild(
+                    createElement(
+                        "p",
+                        "listings-message",
+                        "We're having trouble loading properties right now. Please check back soon."
+                    )
+                );
+            }
+        };
+
+        loadListings();
+    </script>
 
 </body>
 

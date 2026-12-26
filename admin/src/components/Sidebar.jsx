@@ -10,7 +10,8 @@ import {
   Settings,
   LogOut,
   House,
-  FileUp
+  FileUp,
+  ExternalLink,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -43,7 +44,6 @@ function Sidebar() {
     <aside className="sidebar">
       <div className="sidebar-brand">
         <div className="brand-mark">QB</div>
-
         <div className="brand-copy">
           <span className="brand-name">QB REALTY</span>
           <span className="brand-subtitle">GROUP</span>
@@ -52,7 +52,6 @@ function Sidebar() {
 
       <div className="sidebar-section">
         <p className="sidebar-label">WORKSPACE</p>
-
         <nav className="sidebar-nav">
           {navigation.map(({ name, path, icon: Icon }) => (
             <NavLink
@@ -72,7 +71,6 @@ function Sidebar() {
 
       <div className="sidebar-section">
         <p className="sidebar-label">MANAGEMENT</p>
-
         <nav className="sidebar-nav">
           {management.map(({ name, path, icon: Icon }) => (
             <NavLink
@@ -92,8 +90,18 @@ function Sidebar() {
       <div className="sidebar-bottom">
         <div className="sidebar-company">
           <House size={16} />
-          <span>Elevating Every Address.</span>
+          <span>QB REALTY GROUP, LLC.</span>
         </div>
+
+        <a
+          href="https://www.qbrealtyny.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="nav-link website-link"
+        >
+          <ExternalLink size={18} strokeWidth={1.8} />
+          <span>Back to Website</span>
+        </a>
 
         <button
           className="logout-button"

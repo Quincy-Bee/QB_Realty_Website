@@ -10,6 +10,9 @@ import CRM from "./pages/CRM";
 import CRMImport from "./pages/CRMImport";
 import Login from "./pages/Login";
 
+import Prospecting from "./pages/Prospecting";
+import Listings from "./pages/Listings";
+
 import "./App.css";
 
 function PlaceholderPage({ title }) {
@@ -35,13 +38,13 @@ function DashboardLayout() {
             <Route path="/" element={<Overview />} />
             <Route
               path="/listings"
-              element={<PlaceholderPage title="Listings" />}
+              element={<Listings />}
             />
             <Route path="/crm" element={<CRM />} />
             <Route path="/crm/import" element={<CRMImport />} />
             <Route
               path="/prospecting"
-              element={<PlaceholderPage title="Prospecting" />}
+              element={<Prospecting />}
             />
             <Route
               path="/reachout"

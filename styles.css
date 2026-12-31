@@ -3078,13 +3078,11 @@ h3 {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 20px;
+        gap: 12px;
     }
 
     .brand {
         flex-shrink: 0;
-        display: block;
-        width: 100%;
         white-space: nowrap;
     }
 
@@ -3093,7 +3091,7 @@ h3 {
         align-items: center;
         justify-content: center;
 
-        gap: 14px;
+        gap: 10px;
 
         flex: 1;
 
@@ -3104,7 +3102,7 @@ h3 {
         display: block !important;
 
         font-size: 8px;
-        letter-spacing: .12em;
+        letter-spacing: .10em;
 
         white-space: nowrap;
     }

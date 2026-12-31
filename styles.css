@@ -3078,11 +3078,13 @@ h3 {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 15px;
+        gap: 20px;
     }
 
     .brand {
         flex-shrink: 0;
+        display: block;
+        width: 180px;
         white-space: nowrap;
     }
 

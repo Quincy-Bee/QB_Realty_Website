@@ -3084,7 +3084,7 @@ h3 {
     .brand {
         flex-shrink: 0;
         display: block;
-        width: 180px;
+        width: 100%;
         white-space: nowrap;
     }
 
